@@ -212,15 +212,12 @@ export class SupabaseService {
   }
 
   /**
-   * Resend signup confirmation email
+   * Resend signup confirmation email containing a 6-digit OTP code
    */
   async resendConfirmationEmail(email: string) {
     return await this.supabase.auth.resend({
       type: 'signup',
       email: email.trim(),
-      options: {
-        emailRedirectTo: environment.authRedirectUrl,
-      },
     });
   }
 
@@ -286,12 +283,10 @@ export class SupabaseService {
       };
     }
 
-    const authRedirectUrl = environment.authRedirectUrl;
     const response = await this.supabase.auth.signUp({
       email: payload.email,
       password: payload.password,
       options: {
-        emailRedirectTo: authRedirectUrl,
         data: {
           displayName: payload.name,
         },

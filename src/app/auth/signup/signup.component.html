@@ -170,15 +170,18 @@
 
         <div class="form-group">
           <label for="otpCode">Code de confirmation</label>
-          <p class="input-description">Saisissez le code à 6 chiffres reçu dans votre boîte de réception.</p>
+          <p class="input-description">
+            Saisissez le code à 6 chiffres reçu dans votre boîte de réception (valide 10 minutes).
+          </p>
           <input
             id="otpCode"
             type="text"
             [ngModel]="otpCode()"
-            (ngModelChange)="otpCode.set($event)"
+            (ngModelChange)="onOtpCodeChange($event)"
             name="otpCode"
             class="otp-input"
             placeholder="000000"
+            pattern="[0-9]*"
             maxlength="6"
             required
             autocomplete="one-time-code"

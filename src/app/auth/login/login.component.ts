@@ -166,7 +166,7 @@ export class LoginComponent implements OnInit {
       } else if (params['reason'] === 'unconfirmed_email') {
         this.unconfirmedEmail.set(true);
         this.errorMessage.set(
-          "Votre adresse e-mail n'a pas encore été confirmée. Veuillez cliquer sur le lien reçu par e-mail avant de vous connecter."
+          "Votre adresse e-mail n'a pas encore été confirmée. Veuillez saisir le code de confirmation à 6 chiffres reçu par e-mail avant de vous connecter."
         );
       }
     });
@@ -191,7 +191,7 @@ export class LoginComponent implements OnInit {
         if (error.message?.toLowerCase().includes('email not confirmed')) {
           this.unconfirmedEmail.set(true);
           this.errorMessage.set(
-            "Votre adresse e-mail n'a pas encore été confirmée. Veuillez cliquer sur le lien reçu dans votre boîte de réception avant de vous connecter."
+            "Votre adresse e-mail n'a pas encore été confirmée. Veuillez saisir le code de confirmation à 6 chiffres reçu dans votre boîte de réception avant de vous connecter."
           );
         } else {
           this.errorMessage.set(error.message);
@@ -211,7 +211,7 @@ export class LoginComponent implements OnInit {
   async resendConfirmation() {
     const targetEmail = this.email().trim();
     if (!targetEmail) {
-      this.errorMessage.set('Veuillez renseigner votre adresse e-mail pour renvoyer le lien.');
+      this.errorMessage.set('Veuillez renseigner votre adresse e-mail pour renvoyer le code.');
       return;
     }
     this.resendLoading.set(true);
@@ -222,7 +222,7 @@ export class LoginComponent implements OnInit {
         this.errorMessage.set(error.message || "Erreur lors de l'envoi du mail.");
       } else {
         this.resendSuccessMessage.set(
-          'Un nouvel e-mail de confirmation vient de vous être envoyé. Vérifiez votre boîte de réception !'
+          'Un nouvel e-mail de confirmation contenant votre code à 6 chiffres vient de vous être envoyé. Vérifiez votre boîte de réception !'
         );
       }
     } catch (err: any) {

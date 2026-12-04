@@ -105,6 +105,14 @@ export class SignupComponent implements OnInit {
     this.successMessage.set(null);
   }
 
+  onOtpCodeChange(value: string) {
+    const cleanValue = value.replace(/\D/g, '').slice(0, 6);
+    this.otpCode.set(cleanValue);
+    if (this.errorMessage()) {
+      this.errorMessage.set(null);
+    }
+  }
+
   async signUp() {
     this.errorMessage.set(null);
     this.successMessage.set(null);
@@ -179,7 +187,14 @@ export class SignupComponent implements OnInit {
         this.router.navigate(['/']);
       }, 1500);
     } catch (err: any) {
-      this.errorMessage.set(err.message || 'Code de confirmation invalide ou expiré.');
+      const msg = err?.message || '';
+      if (msg.includes('Token has expired')) {
+        this.errorMessage.set(
+          'Le code de confirmation est incorrect ou a expiré (validité 10 min). Veuillez utiliser le dernier code reçu ou en demander un nouveau.'
+        );
+      } else {
+        this.errorMessage.set(msg || 'Code de confirmation invalide ou expiré.');
+      }
     } finally {
       this.loading.set(false);
     }
