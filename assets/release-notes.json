@@ -1,5 +1,19 @@
 [
   {
+    "version": "2026.12.05",
+    "date": "2026-12-05",
+    "news": [
+      {
+        "title": "Améliorations diverses",
+        "items": [
+          "Export Vue Annuelle : prise en compte de votre préférence d'affichage (Prénom NOM ou NOM Prénom).",
+          "Filtres : amélioration de l'affichage des cases à cocher pour les filtres Type et Profils.",
+          "Identité visuelle : nouveau favicon SVG et icône dédiée dans l'application."
+        ]
+      }
+    ]
+  },
+  {
     "version": "2026.11.16",
     "date": "2026-11-16",
     "news": [
