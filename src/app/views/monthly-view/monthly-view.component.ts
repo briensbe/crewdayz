@@ -29,6 +29,7 @@ import { Employee, Absence, CONTRACT_DEFAULT_BALANCES } from '../../models/types
 import { FiltersComponent, FilterState } from '../../shared/filters/filters.component';
 import { AbsenceModalComponent, AbsenceSavePayload } from '../../shared/absence-modal/absence-modal.component';
 import { storageSignal } from '../../../utils/storage-signal';
+import { screenFilterSignal } from '../../../utils/screen-filter-signal';
 import { isFrenchPublicHoliday, getFrenchPublicHolidayName } from '../../../utils/holidays';
 import { SchoolHolidayService } from '../../services/school-holiday.service';
 import { getTeamStyle } from '../../shared/utils/color-utils';
@@ -205,7 +206,7 @@ export class MonthlyViewComponent implements OnInit, OnDestroy {
   ];
 
   // Filter State
-  activeFilters = storageSignal<FilterState>('crewdayz_monthly_view_filters', {
+  activeFilters = screenFilterSignal('crewdayz_monthly_view_filters', 'monthly', {
     search: '',
     service: [],
     team: [],

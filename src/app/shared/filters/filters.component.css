@@ -355,6 +355,9 @@
   border-top: 1px solid var(--border-light);
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 .filter-checkbox-label {
@@ -453,5 +456,151 @@
 .pinned-icon-small {
   color: var(--primary);
   flex-shrink: 0;
+}
+
+/* ===== Default Filter Controls ===== */
+.default-filter-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.default-filter-action-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-default-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+  animation: defaultFilterFadeIn 0.18s ease-out;
+}
+
+.btn-default-filter:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background-color: var(--primary-light);
+}
+
+.btn-default-filter-restore {
+  border-color: var(--primary);
+  color: var(--primary);
+  background-color: var(--primary-light);
+}
+
+.btn-default-filter-restore:hover {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.default-filter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-hover, var(--background));
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  animation: defaultFilterFadeIn 0.18s ease-out;
+}
+
+.default-filter-star-filled {
+  color: var(--primary);
+  fill: var(--primary);
+  flex-shrink: 0;
+}
+
+.default-filter-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  padding: 2px;
+  margin-left: 2px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.default-filter-clear-btn:hover {
+  color: var(--danger);
+  background-color: var(--danger-light);
+}
+
+/* One-time discovery nudge */
+.default-filter-nudge {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: max-content;
+  max-width: min(340px, 85vw);
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  border: 1px solid var(--primary);
+  box-shadow: var(--shadow-md, 0 6px 18px rgba(0, 0, 0, 0.12));
+  color: var(--text-main);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  animation: defaultFilterFadeIn 0.2s ease-out;
+}
+
+.default-filter-nudge-text {
+  flex: 1;
+}
+
+.default-filter-nudge-dismiss {
+  flex-shrink: 0;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary);
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.default-filter-nudge-dismiss:hover {
+  opacity: 0.9;
+}
+
+@keyframes defaultFilterFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 

@@ -18,6 +18,7 @@ import { AbsenceService } from '../../services/absence.service';
 import { Employee, Absence, CONTRACT_DEFAULT_BALANCES } from '../../models/types';
 import { FiltersComponent, FilterState } from '../../shared/filters/filters.component';
 import { storageSignal } from '../../../utils/storage-signal';
+import { screenFilterSignal } from '../../../utils/screen-filter-signal';
 import { isFrenchPublicHoliday } from '../../../utils/holidays';
 import { getTeamStyle } from '../../shared/utils/color-utils';
 import { normalizeString, matchesEmployeeSearch } from '../../shared/utils/string-utils';
@@ -159,7 +160,7 @@ export class AnnualViewComponent implements OnInit {
   months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jui', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
 
   // Filter State
-  activeFilters = storageSignal<FilterState>('crewdayz_annual_view_filters', {
+  activeFilters = screenFilterSignal('crewdayz_annual_view_filters', 'annual', {
     search: '',
     service: [],
     team: [],

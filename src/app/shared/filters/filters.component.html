@@ -414,7 +414,7 @@
     }
   </div>
 
-  <!-- Filter Options Row (Active Period toggle) -->
+  <!-- Filter Options Row (Active Period toggle + Default Filter Controls) -->
   <div class="filters-options-row">
     <label class="filter-checkbox-label">
       <input
@@ -424,6 +424,72 @@
       />
       <span>Collaborateurs actifs sur la période</span>
     </label>
+
+    @if (screenId() && defaultFilterState() !== 'neutral') {
+      <div class="default-filter-controls">
+        @if (defaultFilterState() === 'can_save') {
+          <div class="default-filter-action-anchor">
+            <button
+              type="button"
+              class="btn-default-filter btn-default-filter-save"
+              (click)="saveDefaultFilter()"
+              title="Enregistrer cette sélection comme filtre par défaut pour cet écran"
+            >
+              <lucide-icon [img]="Star" size="14"></lucide-icon>
+              <span>Enregistrer par défaut</span>
+            </button>
+
+            @if (showDiscoveryNudge()) {
+              <div class="default-filter-nudge" role="status">
+                <span class="default-filter-nudge-text">
+                  Astuce : enregistrez cette sélection pour la retrouver automatiquement à votre prochaine connexion.
+                </span>
+                <button
+                  type="button"
+                  class="default-filter-nudge-dismiss"
+                  (click)="dismissNudge()"
+                >
+                  Compris
+                </button>
+              </div>
+            }
+          </div>
+        } @else if (defaultFilterState() === 'aligned') {
+          <span class="default-filter-badge" title="Votre filtre par défaut est actuellement appliqué">
+            <lucide-icon [img]="Star" size="13" class="default-filter-star-filled"></lucide-icon>
+            <span>Filtre par défaut</span>
+            <button
+              type="button"
+              class="default-filter-clear-btn"
+              (click)="clearDefaultFilter()"
+              title="Supprimer le filtre par défaut de cet écran"
+              aria-label="Supprimer le filtre par défaut"
+            >
+              <lucide-icon [img]="X" size="12"></lucide-icon>
+            </button>
+          </span>
+        } @else if (defaultFilterState() === 'divergent') {
+          <button
+            type="button"
+            class="btn-default-filter btn-default-filter-restore"
+            (click)="restoreDefaultFilter()"
+            title="Revenir à votre filtre par défaut enregistré"
+          >
+            <lucide-icon [img]="RotateCcw" size="13"></lucide-icon>
+            <span>Mon filtre</span>
+          </button>
+          <button
+            type="button"
+            class="btn-default-filter btn-default-filter-save"
+            (click)="saveDefaultFilter()"
+            title="Remplacer votre filtre par défaut par la sélection courante"
+          >
+            <lucide-icon [img]="Star" size="13"></lucide-icon>
+            <span>Mettre à jour</span>
+          </button>
+        }
+      </div>
+    }
   </div>
 
   <!-- Active Filter & Pinned Badges inside the Filters Card -->

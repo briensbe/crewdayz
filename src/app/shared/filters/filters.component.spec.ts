@@ -1,7 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { signal, WritableSignal } from '@angular/core';
+import { vi } from 'vitest';
 import { FiltersComponent, FilterState } from './filters.component';
 import { Employee } from '../../models/types';
+import {
+  DEFAULT_USER_PREFERENCES,
+  SavedFilterState,
+  ScreenId,
+  UserPreferences,
+} from '../../models/preferences.model';
+import { PreferencesService } from '../../services/preferences.service';
+import { ToastService } from '../../services/toast.service';
 
 describe('FiltersComponent', () => {
   let component: FiltersComponent;
@@ -255,5 +265,255 @@ describe('FiltersComponent', () => {
     expect(component.selectedService()).toEqual([]);
     expect(component.selectedTeam()).toEqual([]);
     expect(component.onlyActive()).toBe(true);
+  });
+});
+
+describe('FiltersComponent — Saved Default Filters', () => {
+  let component: FiltersComponent;
+  let fixture: ComponentFixture<FiltersComponent>;
+  let prefsSignal: WritableSignal<UserPreferences>;
+  let isLoadedSignal: WritableSignal<boolean>;
+  let mockPreferencesService: {
+    preferences: WritableSignal<UserPreferences>;
+    isLoaded: WritableSignal<boolean>;
+    setScreenDefaultFilter: ReturnType<typeof vi.fn>;
+    clearScreenDefaultFilter: ReturnType<typeof vi.fn>;
+    dismissSavedFiltersTip: ReturnType<typeof vi.fn>;
+  };
+  let mockToastService: {
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+  };
+
+  const mockEmployees: Employee[] = [
+    {
+      id: 'emp-1',
+      first_name: 'Jean',
+      last_name: 'Dupont',
+      company_name: 'Acme Corp',
+      service: 'IT',
+      team: 'Dev',
+      work_site: 'Paris',
+      contract_type: 'Interne',
+      profile: 'Senior',
+      created_at: '2026-01-01',
+    },
+  ];
+
+  beforeEach(async () => {
+    prefsSignal = signal<UserPreferences>(structuredClone(DEFAULT_USER_PREFERENCES));
+    isLoadedSignal = signal<boolean>(false);
+
+    mockPreferencesService = {
+      preferences: prefsSignal,
+      isLoaded: isLoadedSignal,
+      setScreenDefaultFilter: vi.fn(async (screenId: ScreenId, filters: SavedFilterState) => {
+        prefsSignal.update((current) => ({
+          ...current,
+          hints: { ...(current.hints || {}), savedFiltersTipDismissed: true },
+          screens: {
+            ...(current.screens || {}),
+            [screenId]: {
+              ...(current.screens?.[screenId] || {}),
+              defaultFilters: structuredClone(filters),
+            },
+          },
+        }));
+      }),
+      clearScreenDefaultFilter: vi.fn(async (screenId: ScreenId) => {
+        prefsSignal.update((current) => {
+          const updatedScreen = { ...(current.screens?.[screenId] || {}) };
+          delete updatedScreen.defaultFilters;
+          return {
+            ...current,
+            screens: {
+              ...(current.screens || {}),
+              [screenId]: updatedScreen,
+            },
+          };
+        });
+      }),
+      dismissSavedFiltersTip: vi.fn(async () => {
+        prefsSignal.update((current) => ({
+          ...current,
+          hints: { ...(current.hints || {}), savedFiltersTipDismissed: true },
+        }));
+      }),
+    };
+
+    mockToastService = {
+      success: vi.fn(),
+      info: vi.fn(),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [FiltersComponent],
+      providers: [
+        { provide: PreferencesService, useValue: mockPreferencesService },
+        { provide: ToastService, useValue: mockToastService },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(FiltersComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('screenId', 'monthly');
+    fixture.componentRef.setInput('employees', mockEmployees);
+    fixture.componentRef.setInput('services', ['IT', 'Marketing']);
+    fixture.componentRef.setInput('teams', ['Dev', 'Growth']);
+    fixture.componentRef.setInput('workSites', ['Paris', 'Lyon']);
+    fixture.componentRef.setInput('profiles', ['Senior']);
+    fixture.detectChanges();
+  });
+
+  it('should transition through neutral, can_save, aligned and divergent states', async () => {
+    expect(component.defaultFilterState()).toBe('neutral');
+
+    // Apply structural filter -> can_save
+    component.selectedService.set(['IT']);
+    fixture.detectChanges();
+    expect(component.defaultFilterState()).toBe('can_save');
+
+    // Save -> aligned
+    await component.saveDefaultFilter();
+    fixture.detectChanges();
+    expect(component.defaultFilterState()).toBe('aligned');
+    expect(mockPreferencesService.setScreenDefaultFilter).toHaveBeenCalledTimes(1);
+    expect(mockToastService.success).toHaveBeenCalledWith('Filtre par défaut enregistré', 3000);
+
+    // Diverge -> divergent
+    component.selectedTeam.set(['Dev']);
+    fixture.detectChanges();
+    expect(component.defaultFilterState()).toBe('divergent');
+
+    // Update -> aligned + updated toast
+    await component.saveDefaultFilter();
+    fixture.detectChanges();
+    expect(component.defaultFilterState()).toBe('aligned');
+    expect(mockToastService.success).toHaveBeenCalledWith('Filtre par défaut mis à jour', 3000);
+  });
+
+  it('should exclude free-text search from comparison and persistence', async () => {
+    component.search.set('Dupont');
+    component.selectedService.set(['IT']);
+    await component.saveDefaultFilter();
+
+    const savedPayload = mockPreferencesService.setScreenDefaultFilter.mock.calls[0][1];
+    expect('search' in savedPayload).toBe(false);
+    expect(component.defaultFilterState()).toBe('aligned');
+
+    // Typing another search term keeps aligned state
+    component.search.set('Autre');
+    expect(component.defaultFilterState()).toBe('aligned');
+  });
+
+  it('should restore saved default filter and clear search on restoreDefaultFilter', async () => {
+    component.selectedService.set(['IT']);
+    await component.saveDefaultFilter();
+
+    component.search.set('temp');
+    component.selectedService.set(['Marketing']);
+    expect(component.defaultFilterState()).toBe('divergent');
+
+    let emitted: FilterState | undefined;
+    component.filterChange.subscribe((state) => {
+      emitted = state;
+    });
+
+    component.restoreDefaultFilter();
+
+    expect(component.selectedService()).toEqual(['IT']);
+    expect(component.search()).toBe('');
+    expect(component.defaultFilterState()).toBe('aligned');
+    expect(emitted?.service).toEqual(['IT']);
+    expect(emitted?.search).toBe('');
+  });
+
+  it('should delete saved default filter without clearing currently applied filters', async () => {
+    component.selectedService.set(['IT']);
+    await component.saveDefaultFilter();
+
+    await component.clearDefaultFilter();
+
+    expect(mockPreferencesService.clearScreenDefaultFilter).toHaveBeenCalledWith('monthly');
+    expect(mockToastService.info).toHaveBeenCalledWith('Filtre par défaut supprimé', 3000);
+    expect(component.selectedService()).toEqual(['IT']);
+    expect(component.defaultFilterState()).toBe('can_save');
+  });
+
+  it('should tolerate obsolete employee IDs or values in saved default filter', () => {
+    prefsSignal.set({
+      ...DEFAULT_USER_PREFERENCES,
+      screens: {
+        monthly: {
+          defaultFilters: {
+            employees: ['deleted-emp-id'],
+            pinnedEmployees: ['deleted-pinned-id'],
+            service: ['OldService'],
+            team: [],
+            work_site: [],
+            contract_type: [],
+            profile: [],
+            onlyActive: true,
+          },
+        },
+      },
+    });
+
+    fixture.componentRef.setInput('initialFilters', {
+      search: '',
+      employees: ['deleted-emp-id'],
+      pinnedEmployees: ['deleted-pinned-id'],
+      service: ['OldService'],
+      team: [],
+      work_site: [],
+      contract_type: [],
+      profile: [],
+      onlyActive: true,
+    });
+    fixture.detectChanges();
+
+    expect(component.defaultFilterState()).toBe('aligned');
+    expect(component.getEmployeeName('deleted-emp-id')).toBe('deleted-emp-id');
+  });
+
+  it('should gate one-time discovery nudge on isLoaded and dismiss permanently', async () => {
+    component.selectedService.set(['IT']);
+    fixture.detectChanges();
+
+    // Not loaded yet -> no flash!
+    expect(component.showDiscoveryNudge()).toBe(false);
+
+    // Preferences loaded -> nudge visible
+    isLoadedSignal.set(true);
+    fixture.detectChanges();
+    expect(component.showDiscoveryNudge()).toBe(true);
+
+    // Dismissed -> hidden forever
+    await component.dismissNudge();
+    fixture.detectChanges();
+    expect(mockPreferencesService.dismissSavedFiltersTip).toHaveBeenCalledTimes(1);
+    expect(component.showDiscoveryNudge()).toBe(false);
+  });
+
+  it('should sync descending initialFilters updates without re-emitting filterChange', () => {
+    const emitSpy = vi.fn();
+    component.filterChange.subscribe(emitSpy);
+
+    fixture.componentRef.setInput('initialFilters', {
+      search: '',
+      employees: [],
+      pinnedEmployees: [],
+      service: ['IT'],
+      team: ['Dev'],
+      work_site: [],
+      contract_type: [],
+      profile: [],
+      onlyActive: true,
+    });
+    fixture.detectChanges();
+
+    expect(component.selectedService()).toEqual(['IT']);
+    expect(component.selectedTeam()).toEqual(['Dev']);
+    expect(emitSpy).not.toHaveBeenCalled();
   });
 });

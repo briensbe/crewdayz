@@ -232,4 +232,102 @@ describe('PreferencesService', () => {
     expect(mockUpsert).toHaveBeenCalled();
     expect(service.isDirty()).toBe(false);
   });
+
+  it('should save screen default filter for dashboard and monthly with immediate flush', async () => {
+    userSignal.set(mockUser);
+    await service.loadPreferences(mockUser.id);
+
+    const monthlyFilter = {
+      employees: ['emp-1'],
+      pinnedEmployees: ['emp-2'],
+      service: ['IT'],
+      team: ['Dev'],
+      work_site: ['Paris'],
+      contract_type: ['Interne'],
+      profile: ['Senior'],
+      onlyActive: true,
+    };
+
+    await service.setScreenDefaultFilter('monthly', monthlyFilter);
+
+    expect(service.getScreenDefaultFilter('monthly')).toEqual(monthlyFilter);
+    expect(service.preferences().hints?.savedFiltersTipDismissed).toBe(true);
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+    expect(service.isDirty()).toBe(false);
+
+    const dashboardFilter = {
+      service: ['Marketing'],
+      team: [],
+      work_site: [],
+      contract_type: [],
+      onlyActive: false,
+    };
+
+    await service.setScreenDefaultFilter('dashboard', dashboardFilter);
+
+    expect(service.getScreenDefaultFilter('dashboard')).toEqual(dashboardFilter);
+    expect(service.getScreenDefaultFilter('monthly')).toEqual(monthlyFilter);
+    expect(mockUpsert).toHaveBeenCalledTimes(2);
+  });
+
+  it('should clear screen default filter while keeping other screen preferences and flush immediately', async () => {
+    userSignal.set(mockUser);
+    await service.loadPreferences(mockUser.id);
+
+    service.setScreenPreference('annual', 'showExtraColumns', false);
+    await service.setScreenDefaultFilter('annual', {
+      service: ['IT'],
+      team: [],
+      work_site: [],
+      contract_type: [],
+      onlyActive: true,
+    });
+    mockUpsert.mockClear();
+
+    await service.clearScreenDefaultFilter('annual');
+
+    expect(service.getScreenDefaultFilter('annual')).toBeUndefined();
+    expect(service.getScreenPreference('annual', 'showExtraColumns')).toBe(false);
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+    expect(service.isDirty()).toBe(false);
+  });
+
+  it('should dismiss saved filters tip and flush immediately', async () => {
+    userSignal.set(mockUser);
+    await service.loadPreferences(mockUser.id);
+
+    await service.dismissSavedFiltersTip();
+
+    expect(service.preferences().hints?.savedFiltersTipDismissed).toBe(true);
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+    expect(service.isDirty()).toBe(false);
+  });
+
+  it('should load remote dashboard defaultFilters and hints safely', async () => {
+    mockMaybeSingle.mockResolvedValue({
+      data: {
+        preferences: {
+          hints: { savedFiltersTipDismissed: true },
+          screens: {
+            dashboard: {
+              defaultFilters: {
+                service: ['IT'],
+                team: ['Dev'],
+                work_site: [],
+                contract_type: [],
+                onlyActive: true,
+              },
+            },
+          },
+        },
+      },
+      error: null,
+    });
+
+    await service.loadPreferences('user-uuid-123');
+
+    expect(service.preferences().hints?.savedFiltersTipDismissed).toBe(true);
+    expect(service.getScreenDefaultFilter('dashboard')?.service).toEqual(['IT']);
+    expect(service.isLoaded()).toBe(true);
+  });
 });

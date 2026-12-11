@@ -6,6 +6,7 @@ import {
   DEFAULT_USER_PREFERENCES,
   ScreenId,
   ScreenPreferences,
+  SavedFilterState,
 } from '../models/preferences.model';
 import { THEME_STORAGE_KEY, ThemePreference } from './theme.service';
 import { DB_TABLES } from '../../constants/db-tables';
@@ -175,6 +176,10 @@ export class PreferencesService {
             ...DEFAULT_USER_PREFERENCES.releaseNotes,
             ...(remotePrefs.releaseNotes || {}),
           },
+          hints: {
+            ...DEFAULT_USER_PREFERENCES.hints,
+            ...(remotePrefs.hints || {}),
+          },
           screens: {
             ...DEFAULT_USER_PREFERENCES.screens,
             ...(remotePrefs.screens || {}),
@@ -281,6 +286,76 @@ export class PreferencesService {
       },
     }));
     this.scheduleDebouncedFlush();
+  }
+
+  /**
+   * Get the saved default filter for a specific screen
+   */
+  getScreenDefaultFilter(screenId: ScreenId): SavedFilterState | undefined {
+    return this._preferences().screens?.[screenId]?.defaultFilters;
+  }
+
+  /**
+   * Explicitly save or update the default filter for a screen and flush immediately to Supabase
+   */
+  async setScreenDefaultFilter(screenId: ScreenId, filters: SavedFilterState): Promise<void> {
+    const clonedFilters = structuredClone(filters);
+    this._preferences.update((current) => ({
+      ...current,
+      hints: {
+        ...(current.hints || {}),
+        savedFiltersTipDismissed: true,
+      },
+      screens: {
+        ...(current.screens || {}),
+        [screenId]: {
+          ...(current.screens?.[screenId] || {}),
+          defaultFilters: clonedFilters,
+        },
+      },
+    }));
+    await this.flush();
+  }
+
+  /**
+   * Explicitly clear the saved default filter for a screen and flush immediately to Supabase
+   */
+  async clearScreenDefaultFilter(screenId: ScreenId): Promise<void> {
+    const currentScreen = this._preferences().screens?.[screenId];
+    if (!currentScreen?.defaultFilters) {
+      return;
+    }
+
+    this._preferences.update((current) => {
+      const updatedScreen: ScreenPreferences = { ...(current.screens?.[screenId] || {}) };
+      delete updatedScreen.defaultFilters;
+
+      return {
+        ...current,
+        screens: {
+          ...(current.screens || {}),
+          [screenId]: updatedScreen,
+        },
+      };
+    });
+    await this.flush();
+  }
+
+  /**
+   * Permanently dismiss the one-time saved filters discovery tip and flush immediately
+   */
+  async dismissSavedFiltersTip(): Promise<void> {
+    if (this._preferences().hints?.savedFiltersTipDismissed === true) {
+      return;
+    }
+    this._preferences.update((current) => ({
+      ...current,
+      hints: {
+        ...(current.hints || {}),
+        savedFiltersTipDismissed: true,
+      },
+    }));
+    await this.flush();
   }
 
   /**

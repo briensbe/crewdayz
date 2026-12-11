@@ -19,7 +19,7 @@ import {
 import { EmployeeService } from '../../services/employee.service';
 import { AbsenceService } from '../../services/absence.service';
 import { FiltersComponent, FilterState } from '../../shared/filters/filters.component';
-import { storageSignal } from '../../../utils/storage-signal';
+import { screenFilterSignal } from '../../../utils/screen-filter-signal';
 import { Employee } from '../../models/types';
 import { normalizeString, matchesEmployeeSearch } from '../../shared/utils/string-utils';
 
@@ -103,7 +103,7 @@ export class DashboardComponent implements OnInit {
   ];
 
   // Filter State (persisted per view)
-  activeFilters = storageSignal<FilterState>('crewdayz_dashboard_view_filters', {
+  activeFilters = screenFilterSignal('crewdayz_dashboard_view_filters', 'dashboard', {
     search: '',
     service: [],
     team: [],
