@@ -1,5 +1,18 @@
 [
   {
+    "version": "2026.12.11",
+    "date": "2026-12-11",
+    "news": [
+      {
+        "title": "Filtre par défaut enregistré par écran",
+        "items": [
+          "Enregistrez votre sélection de filtres par défaut sur chaque vue (Mensuelle, Annuelle, Collaborateurs, Dashboard) pour la retrouver automatiquement à chaque connexion, et revenez-y en un clic après une recherche ponctuelle."
+        ],
+        "imageUrl": "assets/2026-12-11-saved-default-filters.png"
+      }
+    ]
+  },
+  {
     "version": "2026.12.05",
     "date": "2026-12-05",
     "news": [
